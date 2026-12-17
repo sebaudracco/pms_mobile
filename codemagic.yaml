@@ -1,0 +1,69 @@
+# Compilación en la nube con Codemagic (https://codemagic.io)
+# Los pasos para configurarlo están en CODEMAGIC.md.
+
+workflows:
+  # iOS: compila el .ipa en una Mac de Codemagic y lo sube a TestFlight.
+  ios-testflight:
+    name: iOS · TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      # Nombre exacto de la clave de App Store Connect cargada en Codemagic
+      # (Team settings > Integrations > Developer Portal).
+      app_store_connect: PMS mobile
+    environment:
+      flutter: 3.27.1
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.sofredigital.pmsMobile
+    triggering:
+      events:
+        - tag            # compila al crear un tag, por ejemplo: v1.0.0
+      tag_patterns:
+        - pattern: 'v*'
+    scripts:
+      - name: Dependencias
+        script: flutter pub get
+      - name: Tests
+        script: flutter test
+      - name: Perfiles de firma
+        script: xcode-project use-profiles
+      - name: Compilar IPA
+        script: |
+          flutter build ipa --release \
+            --build-number=$PROJECT_BUILD_NUMBER \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+
+  # Android: compila APK (para instalar directo) y AAB (para Google Play).
+  android:
+    name: Android · APK y AAB
+    instance_type: linux_x2
+    max_build_duration: 45
+    environment:
+      flutter: 3.27.1
+    triggering:
+      events:
+        - tag
+      tag_patterns:
+        - pattern: 'v*'
+    scripts:
+      - name: Dependencias
+        script: flutter pub get
+      - name: Tests
+        script: flutter test
+      - name: Compilar APK y AAB
+        script: |
+          flutter build apk --release --build-number=$PROJECT_BUILD_NUMBER
+          flutter build appbundle --release --build-number=$PROJECT_BUILD_NUMBER
+    artifacts:
+      - build/app/outputs/flutter-apk/app-release.apk
+      - build/app/outputs/bundle/release/app-release.aab
