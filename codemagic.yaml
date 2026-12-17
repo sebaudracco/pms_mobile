@@ -2,7 +2,41 @@
 # Los pasos para configurarlo están en CODEMAGIC.md.
 
 workflows:
-  # iOS: compila el .ipa en una Mac de Codemagic y lo sube a TestFlight.
+  # iOS sin cuenta de Apple Developer: genera un .ipa sin firmar para
+  # instalarlo con Sideloadly y un Apple ID gratis (la app vence a los 7 días).
+  ios-sin-firmar:
+    name: iOS · IPA sin firmar (Sideloadly)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      flutter: 3.27.1
+      xcode: latest
+      cocoapods: default
+    triggering:
+      events:
+        - tag            # compila al crear un tag, por ejemplo: v1.0.0
+      tag_patterns:
+        - pattern: 'v*'
+    scripts:
+      - name: Dependencias
+        script: flutter pub get
+      - name: Tests
+        script: flutter test
+      - name: Compilar sin firmar
+        script: flutter build ios --release --no-codesign --build-number=$PROJECT_BUILD_NUMBER
+      - name: Empaquetar IPA
+        script: |
+          rm -rf build/ios/sin-firmar
+          mkdir -p build/ios/sin-firmar/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ios/sin-firmar/Payload/
+          cd build/ios/sin-firmar
+          zip -qry PMS_mobile_sin_firmar.ipa Payload
+    artifacts:
+      - build/ios/sin-firmar/*.ipa
+
+  # iOS con cuenta de Apple Developer: compila el .ipa firmado y lo sube a
+  # TestFlight. Se lanza a mano desde Codemagic. Cuando tengan la cuenta, se
+  # puede mover acá el bloque "triggering" del flujo ios-sin-firmar.
   ios-testflight:
     name: iOS · TestFlight
     instance_type: mac_mini_m2
@@ -18,11 +52,6 @@ workflows:
       ios_signing:
         distribution_type: app_store
         bundle_identifier: com.sofredigital.pmsMobile
-    triggering:
-      events:
-        - tag            # compila al crear un tag, por ejemplo: v1.0.0
-      tag_patterns:
-        - pattern: 'v*'
     scripts:
       - name: Dependencias
         script: flutter pub get

@@ -49,6 +49,7 @@ flutter build ipa
 
 Después se sube a App Store Connect y se distribuye por TestFlight.
 Sin Mac, se compila en Codemagic: la configuración está en `codemagic.yaml` y los pasos en [CODEMAGIC.md](CODEMAGIC.md).
+Sin cuenta de Apple Developer, se instala en un iPhone con Sideloadly y un Apple ID gratis (la app vence a los 7 días): ver la Parte B de [CODEMAGIC.md](CODEMAGIC.md).
 
 ## Tests
 
